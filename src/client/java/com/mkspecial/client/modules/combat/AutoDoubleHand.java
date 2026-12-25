@@ -15,7 +15,7 @@ public class AutoDoubleHand {
         if (mc.player.getHealth() + mc.player.getAbsorptionAmount() <= healthThreshold) {
             for (int i = 0; i < 9; i++) {
                 if (mc.player.getInventory().getStack(i).isOf(Items.TOTEM_OF_UNDYING)) {
-                    mc.player.getInventory().selectedSlot = i;
+                    mc.player.getInventory().setSelectedSlot(i);
                     return;
                 }
             }
