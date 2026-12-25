@@ -24,15 +24,15 @@ public class Scaffold {
         int blockSlot = findBlockSlot(mc);
         if (blockSlot == -1) return;
 
-        int prevSlot = mc.player.getInventory().selectedSlot;
-        mc.player.getInventory().selectedSlot = blockSlot;
+        int prevSlot = mc.player.getInventory().getSelectedSlot();
+        mc.player.getInventory().setSelectedSlot(blockSlot);
 
         Vec3d hitVec = Vec3d.ofCenter(below);
         BlockHitResult hit = new BlockHitResult(hitVec, Direction.UP, below, false);
         mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit);
         mc.player.swingHand(Hand.MAIN_HAND);
 
-        mc.player.getInventory().selectedSlot = prevSlot;
+        mc.player.getInventory().setSelectedSlot(prevSlot);
     }
 
     private static int findBlockSlot(MinecraftClient mc) {
