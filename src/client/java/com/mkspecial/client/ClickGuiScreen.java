@@ -1,0 +1,207 @@
+package com.mkspecial.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.*;
+
+public class ClickGuiScreen extends Screen {
+    private static final Identifier BG_IMAGE = Identifier.of("mk-special", "bg.png");
+    private String currentCategory = "Combat";
+    private final List<String> categories = Arrays.asList("Combat", "Movement", "Render", "Misc", "World", "Configs");
+    
+    public static class Module {
+        public String name;
+        public String category;
+        public String desc;
+        public boolean enabled;
+        public int key = GLFW.GLFW_KEY_UNKNOWN;
+        public boolean expanded = false;
+        public Map<String, Double> settings = new LinkedHashMap<>();
+
+        public Module(String name, String category, String desc) {
+            this.name = name;
+            this.category = category;
+            this.desc = desc;
+            this.enabled = ClientConfig.modules.getOrDefault(name, false);
+            this.key = ClientConfig.keybinds.getOrDefault(name, GLFW.GLFW_KEY_UNKNOWN);
+        }
+    }
+
+    public static final List<Module> modules = new ArrayList<>();
+    static {
+        // Combat
+        Module zaimbot = new Module("ZAimbot", "Combat", "Aim at targets automatically.");
+        zaimbot.settings.put("Speed", 14.5);
+        zaimbot.settings.put("Range", 4.5);
+        zaimbot.settings.put("FOV", 90.0);
+        zaimbot.settings.put("Smoothing", 0.72);
+        modules.add(zaimbot);
+        modules.add(new Module("Auto Hit Crystal", "Combat", "Attacks crystals automatically."));
+        modules.add(new Module("lwfh Crystal", "Combat", "Smart crystal placements."));
+        modules.add(new Module("Anchor Macro", "Combat", "Auto anchor detonation."));
+        modules.add(new Module("Totem Offhand", "Combat", "Equips totems to offhand."));
+        modules.add(new Module("Anti Trap", "Combat", "Detects and breaks trap setups."));
+        
+        // Movement
+        modules.add(new Module("Scaffold", "Movement", "Places blocks underneath you."));
+        modules.add(new Module("Sprint", "Movement", "Keeps sprinting automatically."));
+        
+        // Render
+        modules.add(new Module("ESP", "Render", "See players through walls."));
+        modules.add(new Module("Fullbright", "Render", "Max brightness everywhere."));
+        
+        // Misc
+        Module cps = new Module("CPS Counter", "Misc", "Tracks and displays your CPS.");
+        cps.settings.put("Mode (0=REAL,1=FIXED,2=RANGE)", 0.0);
+        cps.settings.put("Base CPS", 12.0);
+        cps.settings.put("Range", 2.5);
+        cps.settings.put("Opacity %", 65.0);
+        modules.add(cps);
+        modules.add(new Module("PearlCatch", "Misc", "Catches thrown ender pearls."));
+        
+        // World
+        modules.add(new Module("FastPlace", "World", "Removes placement delay."));
+        modules.add(new Module("BridgeAssist", "World", "Assists with speed bridging."));
+    }
+
+    public ClickGuiScreen() {
+        super(Text.literal("MK Special Client"));
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        this.renderBackground(graphics, mouseX, mouseY, delta);
+        
+        int panelW = 620;
+        int panelH = 360;
+        int panelX = (this.width - panelW) / 2;
+        int panelY = (this.height - panelH) / 2;
+
+        // Dark background panel
+        graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xEE121214);
+        
+        // Kaneki background overlay
+        RenderSystem.setShaderTexture(0, BG_IMAGE);
+        RenderSystem.enableBlend();
+        graphics.setShaderColor(1.0f, 1.0f, 1.0f, 0.18f);
+        graphics.drawTexture(BG_IMAGE, panelX + 130, panelY + 40, 0, 0, panelW - 130, panelH - 40, panelW - 130, panelH - 40);
+        graphics.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+
+        // Header Title
+        graphics.drawCenteredTextWithShadow(this.textRenderer, "MK SPECIAL CLIENT", panelX + panelW / 2, panelY + 12, 0xFFFF3344);
+        graphics.drawCenteredTextWithShadow(this.textRenderer, "FABRIC 1.21.11 • PRESS [RSHIFT] TO CLOSE", panelX + panelW / 2, panelY + 24, 0xFF33AAFF);
+
+        // Sidebar Categories
+        int sidebarX = panelX + 10;
+        int sidebarY = panelY + 45;
+        graphics.drawString(this.textRenderer, "CATEGORIES", sidebarX + 5, sidebarY - 12, 0xFF888888, false);
+        for (int i = 0; i < categories.size(); i++) {
+            String cat = categories.get(i);
+            boolean active = cat.equals(currentCategory);
+            int itemY = sidebarY + (i * 24);
+            int boxColor = active ? 0x44FF3344 : 0x22222222;
+            int textColor = active ? 0xFFFF3344 : 0xFFAAAAAA;
+            graphics.fill(sidebarX, itemY, sidebarX + 110, itemY + 20, boxColor);
+            graphics.drawString(this.textRenderer, cat, sidebarX + 8, itemY + 6, textColor, false);
+        }
+
+        // Modules Area
+        int modX = panelX + 130;
+        int modY = panelY + 45;
+        int currentY = modY;
+        
+        graphics.drawString(this.textRenderer, currentCategory.toUpperCase() + " MODULES", modX, currentY - 12, 0xFF33AAFF, false);
+
+        for (Module m : modules) {
+            if (!m.category.equals(currentCategory)) continue;
+
+            int itemH = m.expanded ? 110 : 30;
+            if (currentY + itemH > panelY + panelH - 10) break;
+
+            int bgCol = m.enabled ? 0x33FF3344 : 0x1A1A1A1A;
+            int borderCol = m.enabled ? 0xFFFF3344 : 0x33333333;
+
+            graphics.fill(modX, currentY, panelX + panelW - 10, currentY + itemH, bgCol);
+            graphics.drawHorizontalLine(modX, panelX + panelW - 10, currentY, borderCol);
+            graphics.drawHorizontalLine(modX, panelX + panelW - 10, currentY + itemH, borderCol);
+            graphics.drawVerticalLine(modX, currentY, currentY + itemH, borderCol);
+            graphics.drawVerticalLine(modX, panelX + panelW - 10, currentY, currentY + itemH, borderCol);
+
+            graphics.drawString(this.textRenderer, m.name, modX + 10, currentY + 8, m.enabled ? 0xFFFF3344 : 0xFFFFFFFF, false);
+            graphics.drawString(this.textRenderer, m.desc, modX + 140, currentY + 8, 0xFF888888, false);
+            String status = m.enabled ? "[ON]" : "[OFF]";
+            graphics.drawString(this.textRenderer, status, panelX + panelW - 45, currentY + 8, m.enabled ? 0xFF33FF33 : 0xFFFF4444, false);
+
+            if (m.expanded && !m.settings.isEmpty()) {
+                int sY = currentY + 26;
+                for (Map.Entry<String, Double> entry : m.settings.entrySet()) {
+                    graphics.drawString(this.textRenderer, entry.getKey() + ": " + entry.getValue(), modX + 20, sY, 0xFF33AAFF, false);
+                    sY += 16;
+                }
+            }
+            currentY += itemH + 6;
+        }
+
+        super.render(graphics, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int panelW = 620;
+        int panelH = 360;
+        int panelX = (this.width - panelW) / 2;
+        int panelY = (this.height - panelH) / 2;
+
+        // Sidebar click
+        int sidebarX = panelX + 10;
+        int sidebarY = panelY + 45;
+        for (int i = 0; i < categories.size(); i++) {
+            int itemY = sidebarY + (i * 24);
+            if (mouseX >= sidebarX && mouseX <= sidebarX + 110 && mouseY >= itemY && mouseY <= itemY + 20) {
+                currentCategory = categories.get(i);
+                return true;
+            }
+        }
+
+        // Module clicks
+        int modX = panelX + 130;
+        int modY = panelY + 45;
+        int currentY = modY;
+        for (Module m : modules) {
+            if (!m.category.equals(currentCategory)) continue;
+            int itemH = m.expanded ? 110 : 30;
+            if (mouseX >= modX && mouseX <= panelX + panelW - 10 && mouseY >= currentY && mouseY <= currentY + 30) {
+                if (button == 0) { // Left-Click toggle
+                    m.enabled = !m.enabled;
+                    ClientConfig.modules.put(m.name, m.enabled);
+                    ClientConfig.save();
+                } else if (button == 1) { // Right-Click expand settings
+                    m.expanded = !m.expanded;
+                }
+                return true;
+            }
+            currentY += itemH + 6;
+        }
+
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == ClientConfig.menuKey || keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            this.close();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+}
