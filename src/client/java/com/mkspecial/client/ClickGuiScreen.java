@@ -1,5 +1,14 @@
 package com.mkspecial.client;
 
+import com.mkspecial.client.modules.combat.*;
+import com.mkspecial.client.modules.hud.CpsConfig;
+import com.mkspecial.client.modules.hud.SettingsScreen;
+import com.mkspecial.client.modules.movement.BridgeAssist;
+import com.mkspecial.client.modules.movement.Scaffold;
+import com.mkspecial.client.modules.movement.Sprint;
+import com.mkspecial.client.modules.player.AntiTrap;
+import com.mkspecial.client.modules.player.FastPlace;
+import com.mkspecial.client.modules.player.FastUse;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screen.Screen;
@@ -13,7 +22,7 @@ public class ClickGuiScreen extends Screen {
     private static final Identifier BG_IMAGE = Identifier.of("mk-special", "bg.png");
     private String currentCategory = "Combat";
     private final List<String> categories = Arrays.asList("Combat", "Movement", "Render", "Misc", "World", "Configs");
-    
+
     public static class Module {
         public String name;
         public String category;
@@ -41,32 +50,68 @@ public class ClickGuiScreen extends Screen {
         zaimbot.settings.put("FOV", 90.0);
         zaimbot.settings.put("Smoothing", 0.72);
         modules.add(zaimbot);
+        modules.add(new Module("LungeAssist", "Combat", "Auto-attacks when holding attack."));
         modules.add(new Module("Auto Hit Crystal", "Combat", "Attacks crystals automatically."));
         modules.add(new Module("lwfh Crystal", "Combat", "Smart crystal placements."));
         modules.add(new Module("Anchor Macro", "Combat", "Auto anchor detonation."));
+        modules.add(new Module("SafeAnchor", "Combat", "Safely uses respawn anchors."));
         modules.add(new Module("Totem Offhand", "Combat", "Equips totems to offhand."));
+        modules.add(new Module("AutoInventoryTotem", "Combat", "Auto-equips totem in inventory."));
+        modules.add(new Module("AutoDoubleHand", "Combat", "Switches to totem on low HP."));
+        modules.add(new Module("TotemKb", "Combat", "Knockback attacks with totem."));
+        modules.add(new Module("AttributeSwap", "Combat", "Swaps to best weapon on hit."));
         modules.add(new Module("Anti Trap", "Combat", "Detects and breaks trap setups."));
-        
+
         // Movement
         modules.add(new Module("Scaffold", "Movement", "Places blocks underneath you."));
         modules.add(new Module("Sprint", "Movement", "Keeps sprinting automatically."));
-        
+        modules.add(new Module("BridgeAssist", "Movement", "Assists with speed bridging."));
+
         // Render
         modules.add(new Module("ESP", "Render", "See players through walls."));
         modules.add(new Module("Fullbright", "Render", "Max brightness everywhere."));
-        
+
         // Misc
-        Module cps = new Module("CPS Counter", "Misc", "Tracks and displays your CPS.");
+        Module cps = new Module("CPS Counter", "Misc", "Tracks & displays CPS (Right-click for GUI).");
         cps.settings.put("Mode (0=REAL,1=FIXED,2=RANGE)", 0.0);
         cps.settings.put("Base CPS", 12.0);
         cps.settings.put("Range", 2.5);
         cps.settings.put("Opacity %", 65.0);
         modules.add(cps);
         modules.add(new Module("PearlCatch", "Misc", "Catches thrown ender pearls."));
-        
+
         // World
         modules.add(new Module("FastPlace", "World", "Removes placement delay."));
-        modules.add(new Module("BridgeAssist", "World", "Assists with speed bridging."));
+        modules.add(new Module("FastUse", "World", "Removes item use delay."));
+
+        // Sync initial saved config state to all module classes
+        for (Module m : modules) {
+            syncModule(m.name, m.enabled);
+        }
+    }
+
+    public static void syncModule(String name, boolean state) {
+        switch (name) {
+            case "ZAimbot" -> ZAimbot.enabled = state;
+            case "LungeAssist" -> LungeAssist.enabled = state;
+            case "Auto Hit Crystal" -> AutoHitCrystal.enabled = state;
+            case "lwfh Crystal" -> LwfhCrystal.enabled = state;
+            case "Anchor Macro" -> AnchorMacro.enabled = state;
+            case "SafeAnchor" -> SafeAnchor.enabled = state;
+            case "Totem Offhand" -> TotemOffhand.enabled = state;
+            case "AutoInventoryTotem" -> AutoInventoryTotem.enabled = state;
+            case "AutoDoubleHand" -> AutoDoubleHand.enabled = state;
+            case "TotemKb" -> TotemKb.enabled = state;
+            case "AttributeSwap" -> AttributeSwap.enabled = state;
+            case "Anti Trap" -> AntiTrap.enabled = state;
+            case "Scaffold" -> Scaffold.enabled = state;
+            case "Sprint" -> Sprint.enabled = state;
+            case "BridgeAssist" -> BridgeAssist.enabled = state;
+            case "CPS Counter" -> CpsConfig.enabled = state;
+            case "PearlCatch" -> PearlCatch.enabled = state;
+            case "FastPlace" -> FastPlace.enabled = state;
+            case "FastUse" -> FastUse.enabled = state;
+        }
     }
 
     public ClickGuiScreen() {
@@ -76,7 +121,7 @@ public class ClickGuiScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         this.renderBackground(graphics, mouseX, mouseY, delta);
-        
+
         int panelW = 620;
         int panelH = 360;
         int panelX = (this.width - panelW) / 2;
@@ -84,7 +129,7 @@ public class ClickGuiScreen extends Screen {
 
         // Dark background panel
         graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xEE121214);
-        
+
         // Kaneki background overlay
         RenderSystem.setShaderTexture(0, BG_IMAGE);
         RenderSystem.enableBlend();
@@ -114,13 +159,13 @@ public class ClickGuiScreen extends Screen {
         int modX = panelX + 130;
         int modY = panelY + 45;
         int currentY = modY;
-        
+
         graphics.drawString(this.textRenderer, currentCategory.toUpperCase() + " MODULES", modX, currentY - 12, 0xFF33AAFF, false);
 
         for (Module m : modules) {
             if (!m.category.equals(currentCategory)) continue;
 
-            int itemH = m.expanded ? 110 : 30;
+            int itemH = m.expanded ? 110 : 24;
             if (currentY + itemH > panelY + panelH - 10) break;
 
             int bgCol = m.enabled ? 0x33FF3344 : 0x1A1A1A1A;
@@ -144,7 +189,7 @@ public class ClickGuiScreen extends Screen {
                     sY += 16;
                 }
             }
-            currentY += itemH + 6;
+            currentY += itemH + 4;
         }
 
         super.render(graphics, mouseX, mouseY, delta);
@@ -174,18 +219,23 @@ public class ClickGuiScreen extends Screen {
         int currentY = modY;
         for (Module m : modules) {
             if (!m.category.equals(currentCategory)) continue;
-            int itemH = m.expanded ? 110 : 30;
-            if (mouseX >= modX && mouseX <= panelX + panelW - 10 && mouseY >= currentY && mouseY <= currentY + 30) {
+            int itemH = m.expanded ? 110 : 24;
+            if (mouseX >= modX && mouseX <= panelX + panelW - 10 && mouseY >= currentY && mouseY <= currentY + 24) {
                 if (button == 0) { // Left-Click toggle
                     m.enabled = !m.enabled;
+                    syncModule(m.name, m.enabled);
                     ClientConfig.modules.put(m.name, m.enabled);
                     ClientConfig.save();
-                } else if (button == 1) { // Right-Click expand settings
-                    m.expanded = !m.expanded;
+                } else if (button == 1) { // Right-Click: open CPS SettingsScreen or expand
+                    if ("CPS Counter".equals(m.name) && this.client != null) {
+                        this.client.setScreen(new SettingsScreen(this));
+                    } else {
+                        m.expanded = !m.expanded;
+                    }
                 }
                 return true;
             }
-            currentY += itemH + 6;
+            currentY += itemH + 4;
         }
 
         return super.mouseClicked(mouseX, mouseY, button);
