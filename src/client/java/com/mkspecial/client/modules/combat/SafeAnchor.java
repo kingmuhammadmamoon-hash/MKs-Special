@@ -20,7 +20,7 @@ public class SafeAnchor {
         if (!mc.player.isSneaking()) {
             int totemSlot = findItem(mc, Items.TOTEM_OF_UNDYING);
             if (totemSlot != -1 && !mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) {
-                mc.player.getInventory().selectedSlot = totemSlot;
+                mc.player.getInventory().setSelectedSlot(totemSlot);
             }
             mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, bhr);
         }
