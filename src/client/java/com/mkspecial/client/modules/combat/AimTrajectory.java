@@ -17,6 +17,6 @@ public class AimTrajectory {
     }
 
     public static Vec3d getTargetCenter(Entity entity) {
-        return entity.getPos().add(0.0, entity.getHeight() * 0.7, 0.0);
+        return entity.getEntityPos().add(0.0, entity.getHeight() * 0.7, 0.0);
     }
 }
