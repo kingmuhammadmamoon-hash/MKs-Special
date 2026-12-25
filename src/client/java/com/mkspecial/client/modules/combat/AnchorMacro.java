@@ -29,7 +29,7 @@ public class AnchorMacro {
         if (charges == 0) {
             int glowSlot = findItem(mc, Items.GLOWSTONE);
             if (glowSlot != -1) {
-                mc.player.getInventory().selectedSlot = glowSlot;
+                mc.player.getInventory().setSelectedSlot(glowSlot);
                 mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, bhr);
                 mc.player.swingHand(Hand.MAIN_HAND);
                 cooldown = 2;
@@ -37,7 +37,7 @@ public class AnchorMacro {
         } else {
             int nonGlowSlot = findNonGlowstone(mc);
             if (nonGlowSlot != -1) {
-                mc.player.getInventory().selectedSlot = nonGlowSlot;
+                mc.player.getInventory().setSelectedSlot(nonGlowSlot);
                 mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, bhr);
                 mc.player.swingHand(Hand.MAIN_HAND);
                 cooldown = 4;
