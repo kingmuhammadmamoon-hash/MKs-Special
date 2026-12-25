@@ -122,7 +122,8 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public void render(DrawContext graphics, int mouseX, int mouseY, float delta) {
-        this.renderBackground(graphics, mouseX, mouseY, delta);
+        // Dark transparent tint instead of renderBackground() to avoid "Can only blur once per frame"
+        graphics.fill(0, 0, this.width, this.height, 0x80000000);
 
         int panelW = 620;
         int panelH = 360;
@@ -188,85 +189,4 @@ public class ClickGuiScreen extends Screen {
             graphics.drawVerticalLine(panelX + panelW - 10, currentY, currentY + itemH, borderCol);
 
             graphics.drawText(this.textRenderer, m.name, modX + 10, currentY + 8, m.enabled ? 0xFFFF3344 : 0xFFFFFFFF, false);
-            graphics.drawText(this.textRenderer, m.desc, modX + 140, currentY + 8, 0xFF888888, false);
-            String status = m.enabled ? "[ON]" : "[OFF]";
-            graphics.drawText(this.textRenderer, status, panelX + panelW - 45, currentY + 8, m.enabled ? 0xFF33FF33 : 0xFFFF4444, false);
-
-            if (m.expanded && !m.settings.isEmpty()) {
-                int sY = currentY + 26;
-                for (Map.Entry<String, Double> entry : m.settings.entrySet()) {
-                    graphics.drawText(this.textRenderer, entry.getKey() + ": " + entry.getValue(), modX + 20, sY, 0xFF33AAFF, false);
-                    sY += 16;
-                }
-            }
-            currentY += itemH + 4;
-        }
-
-        super.render(graphics, mouseX, mouseY, delta);
-    }
-
-    @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
-        double mouseX = click.x();
-        double mouseY = click.y();
-        int button = click.button();
-
-        int panelW = 620;
-        int panelH = 360;
-        int panelX = (this.width - panelW) / 2;
-        int panelY = (this.height - panelH) / 2;
-
-        // Sidebar click
-        int sidebarX = panelX + 10;
-        int sidebarY = panelY + 45;
-        for (int i = 0; i < categories.size(); i++) {
-            int itemY = sidebarY + (i * 24);
-            if (mouseX >= sidebarX && mouseX <= sidebarX + 110 && mouseY >= itemY && mouseY <= itemY + 20) {
-                currentCategory = categories.get(i);
-                return true;
-            }
-        }
-
-        // Module clicks
-        int modX = panelX + 130;
-        int modY = panelY + 45;
-        int currentY = modY;
-        for (Module m : modules) {
-            if (!m.category.equals(currentCategory)) continue;
-            int itemH = m.expanded ? 110 : 24;
-            if (mouseX >= modX && mouseX <= panelX + panelW - 10 && mouseY >= currentY && mouseY <= currentY + 24) {
-                if (button == 0) { // Left-Click toggle
-                    m.enabled = !m.enabled;
-                    syncModule(m.name, m.enabled);
-                    ClientConfig.modules.put(m.name, m.enabled);
-                    ClientConfig.save();
-                } else if (button == 1) { // Right-Click: open CPS SettingsScreen or expand
-                    if ("CPS Counter".equals(m.name) && this.client != null) {
-                        this.client.setScreen(new SettingsScreen(this));
-                    } else {
-                        m.expanded = !m.expanded;
-                    }
-                }
-                return true;
-            }
-            currentY += itemH + 4;
-        }
-
-        return super.mouseClicked(click, doubled);
-    }
-
-    @Override
-    public boolean keyPressed(KeyInput input) {
-        int keyCode = input.key();
-        if (keyCode == ClientConfig.menuKey || keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            this.close();
-            return true;
-        }
-        return super.keyPressed(input);
-    }
-
-    @Override
-    public boolean shouldPause() {
-        return false;
-    }
-}
+            graphics.drawText(this.textRenderer, m.desc, modX + 140,
