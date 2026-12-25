@@ -21,10 +21,10 @@ public class PearlCatch {
         if (mc.player.fallDistance > 4.0f) {
             int pearlSlot = findItem(mc, Items.ENDER_PEARL);
             if (pearlSlot != -1) {
-                int prev = mc.player.getInventory().selectedSlot;
-                mc.player.getInventory().selectedSlot = pearlSlot;
+                int prev = mc.player.getInventory().getSelectedSlot();
+                mc.player.getInventory().setSelectedSlot(pearlSlot);
                 mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
-                mc.player.getInventory().selectedSlot = prev;
+                mc.player.getInventory().setSelectedSlot(prev);
                 cooldown = 20;
             }
         }
