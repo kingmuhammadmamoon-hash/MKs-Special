@@ -9,9 +9,11 @@ import com.mkspecial.client.modules.movement.Sprint;
 import com.mkspecial.client.modules.player.AntiTrap;
 import com.mkspecial.client.modules.player.FastPlace;
 import com.mkspecial.client.modules.player.FastUse;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
@@ -130,12 +132,20 @@ public class ClickGuiScreen extends Screen {
         // Dark background panel
         graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xEE121214);
 
-        // Kaneki background overlay
-        RenderSystem.setShaderTexture(0, BG_IMAGE);
-        RenderSystem.enableBlend();
-        graphics.setShaderColor(1.0f, 1.0f, 1.0f, 0.18f);
-        graphics.drawTexture(BG_IMAGE, panelX + 130, panelY + 40, 0, 0, panelW - 130, panelH - 40, panelW - 130, panelH - 40);
-        graphics.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        // Kaneki background overlay (18% opacity)
+        graphics.drawTexture(
+                RenderPipelines.GUI_TEXTURED,
+                BG_IMAGE,
+                panelX + 130,
+                panelY + 40,
+                0.0f,
+                0.0f,
+                panelW - 130,
+                panelH - 40,
+                panelW - 130,
+                panelH - 40,
+                0x2EFFFFFF
+        );
 
         // Header Title
         graphics.drawCenteredTextWithShadow(this.textRenderer, "MK SPECIAL CLIENT", panelX + panelW / 2, panelY + 12, 0xFFFF3344);
@@ -175,7 +185,7 @@ public class ClickGuiScreen extends Screen {
             graphics.drawHorizontalLine(modX, panelX + panelW - 10, currentY, borderCol);
             graphics.drawHorizontalLine(modX, panelX + panelW - 10, currentY + itemH, borderCol);
             graphics.drawVerticalLine(modX, currentY, currentY + itemH, borderCol);
-            graphics.drawVerticalLine(modX, panelX + panelW - 10, currentY, currentY + itemH, borderCol);
+            graphics.drawVerticalLine(panelX + panelW - 10, currentY, currentY + itemH, borderCol);
 
             graphics.drawText(this.textRenderer, m.name, modX + 10, currentY + 8, m.enabled ? 0xFFFF3344 : 0xFFFFFFFF, false);
             graphics.drawText(this.textRenderer, m.desc, modX + 140, currentY + 8, 0xFF888888, false);
@@ -196,7 +206,11 @@ public class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(Click click, boolean doubled) {
+        double mouseX = click.x();
+        double mouseY = click.y();
+        int button = click.button();
+
         int panelW = 620;
         int panelH = 360;
         int panelX = (this.width - panelW) / 2;
@@ -238,16 +252,17 @@ public class ClickGuiScreen extends Screen {
             currentY += itemH + 4;
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyInput input) {
+        int keyCode = input.key();
         if (keyCode == ClientConfig.menuKey || keyCode == GLFW.GLFW_KEY_ESCAPE) {
             this.close();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(input);
     }
 
     @Override
